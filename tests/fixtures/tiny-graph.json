@@ -1,0 +1,29 @@
+{
+  "meta": {
+    "area": "fixture",
+    "source": "hand-made fixture, not loaded by the app",
+    "built": "2026-11-30T00:00:00Z",
+    "crs": "EPSG:4326",
+    "hasPopulation": true,
+    "hasPop65": true,
+    "hasGrade": true
+  },
+  "nodes": [[101.09, 4.597], [101.091, 4.597], [101.092, 4.597], [101.093, 4.597], [101.09, 4.598]],
+  "edges": [
+    {"id": "0_1_0", "u": 0, "v": 1, "len": 100, "grade": 0, "highway": "footway", "surface": "asphalt", "crossing": false, "steps": false, "lit": true},
+    {"id": "1_3_0", "u": 1, "v": 3, "len": 400, "grade": null, "highway": "footway", "surface": null, "crossing": null, "steps": false, "lit": null},
+    {"id": "0_2_0", "u": 0, "v": 2, "len": 100, "grade": 0, "highway": "steps", "surface": "asphalt", "crossing": false, "steps": true, "lit": true},
+    {"id": "2_3_0", "u": 2, "v": 3, "len": 900, "grade": 0, "highway": "footway", "surface": "asphalt", "crossing": false, "steps": false, "lit": true},
+    {"id": "0_4_0", "u": 0, "v": 4, "len": 480, "grade": 0, "highway": "footway", "surface": "asphalt", "crossing": false, "steps": false, "lit": true}
+  ],
+  "pois": [
+    {"id": "clinic-1", "kind": "clinic", "name": "Fixture clinic", "node": 0},
+    {"id": "bench-1", "kind": "bench", "name": null, "node": 1}
+  ],
+  "population": [
+    {"node": 0, "pop": 10, "pop65": 2},
+    {"node": 3, "pop": 100, "pop65": 40},
+    {"node": 2, "pop": 50, "pop65": 5},
+    {"node": 4, "pop": 1, "pop65": 0}
+  ]
+}

@@ -1,0 +1,94 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isBarrier(type) {
+      return type in [
+        "broken_pavement", "missing_ramp", "steep_slope", "obstruction",
+        "no_crossing", "inaccessible_entrance", "no_seating", "no_footpath",
+        "flooding_drain", "other"
+      ];
+    }
+
+    function validCreate() {
+      let data = request.resource.data;
+      return signedIn()
+        && data.createdBy == request.auth.uid
+        && data.keys().hasOnly([
+          "barrierType", "severity", "description", "affects", "uncertainFields",
+          "confidenceModel", "lat", "lng", "edgeId", "h3", "inferenceSource",
+          "inputMode", "photoShared", "photoPath", "lang", "createdBy",
+          "createdAt", "clientCreatedAt", "alpha", "beta", "status", "mergedInto"
+        ])
+        && isBarrier(data.barrierType)
+        && data.severity in ["low", "medium", "high", "blocking"]
+        && data.description is string
+        && data.description.size() > 0
+        && data.description.size() <= 500
+        && data.affects is list
+        && data.affects.size() <= 5
+        && data.uncertainFields is list
+        && data.uncertainFields.size() <= 12
+        && (data.confidenceModel == null || (data.confidenceModel is number && data.confidenceModel >= 0 && data.confidenceModel <= 1))
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && (data.edgeId == null || data.edgeId is string)
+        && data.h3 == null
+        && (data.inferenceSource == null || data.inferenceSource in ["ON_DEVICE", "IN_CLOUD"])
+        && data.inputMode in ["photo", "voice", "text"]
+        && data.photoShared == false
+        && data.photoPath == null
+        && data.lang in ["en", "ms", "ta", "zh", "hi"]
+        && data.createdAt == request.time
+        && data.clientCreatedAt is number
+        && data.alpha == 2
+        && data.beta == 1
+        && data.status == "open"
+        && data.mergedInto == null;
+    }
+
+    function bumpOnly() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return (changed.hasOnly(["alpha"]) && request.resource.data.alpha == resource.data.alpha + 1)
+        || (changed.hasOnly(["beta"]) && request.resource.data.beta == resource.data.beta + 1);
+    }
+
+    function plannerOnly() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return changed.hasOnly(["status", "mergedInto", "clusterSummary"])
+        && request.resource.data.status in ["open", "merged", "resolved"]
+        && (request.resource.data.mergedInto == null || request.resource.data.mergedInto is string)
+        && (request.resource.data.clusterSummary == null || request.resource.data.clusterSummary is string);
+    }
+
+    function photoOnly(reportId) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return resource.data.createdBy == request.auth.uid
+        && changed.hasOnly(["photoShared", "photoPath"])
+        && request.resource.data.photoShared == true
+        && request.resource.data.photoPath == "photos/" + reportId + ".jpg";
+    }
+
+    match /reports/{reportId} {
+      allow read: if signedIn();
+      allow create: if validCreate();
+      allow update: if signedIn() && (bumpOnly() || plannerOnly() || photoOnly(reportId));
+      allow delete: if signedIn()
+        && resource.data.createdBy == request.auth.uid
+        && request.time < resource.data.createdAt + duration.value(10, "m");
+
+      match /verifications/{uid} {
+        allow read: if signedIn();
+        allow create: if signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(["stillThere", "createdAt"])
+          && request.resource.data.stillThere is bool
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+  }
+}
